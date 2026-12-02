@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local tooling and build output
+node_modules/
+dist/
+_site/
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example

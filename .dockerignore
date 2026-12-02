@@ -1,0 +1,11 @@
+.git
+.github
+_site
+node_modules
+*.log
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore
+public/_headers
+public/.nojekyll

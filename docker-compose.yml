@@ -1,0 +1,9 @@
+name: mix-stone-quotations
+
+services:
+  web:
+    image: mix-stone-quotations:latest
+    build: .
+    ports:
+      - "8080:80"
+    restart: unless-stopped
