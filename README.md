@@ -35,7 +35,13 @@ docker compose up -d --build
 
 ### GitHub Pages
 
-الـ workflow الموجود في `.github/workflows/deploy-pages.yml` ينشر مجلد `public/` تلقائيًا عند كل push إلى `main`، ويفعّل Pages تلقائيًا عند أول تشغيل. لا تحتاج خطوات إضافية بعد ربط المستودع.
+فعّل Pages مرة واحدة من **Settings ← Pages ← Source: GitHub Actions**. بعدها ينشر الـ workflow الموجود في `.github/workflows/deploy-pages.yml` مجلد `public/` تلقائيًا عند كل push إلى `main`.
+
+أو من الطرفية:
+
+```bash
+gh api -X POST repos/OWNER/REPO/pages -f build_type=workflow
+```
 
 ### Cloudflare Pages
 
