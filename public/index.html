@@ -9,6 +9,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>نظام عروض الأسعار - مكس ستون</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
 <style>
 :root{--bg:#eef2f6;--card:#fff;--tx:#1b2631;--mut:#6a7886;--bd:#dde3ea;--pr:#1f8fc9;--dk:#2b2a33;--ok:#117a4d;--okb:#e0f5ea;--tm:#9a5b00;--tmb:#fff1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
@@ -147,8 +148,9 @@ th{background:#eaf0f8;color:#0c2a5c}
  <div class="card noprint"><b>✍️ التواقيع المعتمدة</b><p class="mut" style="margin:6px 0 10px">ارفع توقيع كل شخص يعتمد العروض، وبعدين اختار التوقيع من داخل كل عرض أو طلب سداد. التوقيع بيظهر بس على العروض المعتمدة.</p><div id="sgl"></div><div class="row" style="margin-top:10px"><input id="sgnm" placeholder="اسم الموقّع ومسماه (مثال: السيد وادي - مدير المبيعات)" style="flex:1"><input type="file" id="sgf" accept="image/*" onchange="sgPick(this.files[0])"><button class="p" onclick="addSigner()">+ إضافة التوقيع</button></div><div id="sgerr" class="mut" style="margin-top:6px"></div></div>
 <div class="card noprint"><b>💾 النسخ الاحتياطي ونقل البيانات بين الأجهزة</b>
  <p class="mut" style="margin:6px 0 10px">البيانات محفوظة على هذا المتصفح فقط. لنقل بياناتك لجهاز آخر (جوال أو لابتوب): CHD نسخة احتياطية من هنا، وأرسل الملف للجهاز الثاني، واسترجعه هناك.</p>
- <div class="row" style="margin-bottom:8px"><span id="bk"><button class="p" onclick="backup()">💾 CHD نسخة احتياطية (JSON)</button> <button onclick="document.getElementById('rf').click()">📂 استرجاع من ملف</button><input type="file" id="rf" accept=".json,application/json" class="hide" onchange="restore(this.files[0]);this.value=''"> <span id="bkt" class="mut"></span></span></div>
+ <div class="row" style="margin-bottom:8px"><span id="bk"><button class="p" onclick="backup()">💾 CHD نسخة احتياطية (JSON)</button> <button onclick="document.getElementById('rf').click()">📂 استرجاع من ملف</button><input type="file" id="rf" accept=".json,application/json" class="hide" onchange="restore(this.files[0]);this.value=''"> <span id="bks" class="mut"></span> <span id="bkt" class="mut"></span></span></div>
  <div class="hint" style="font-size:13px;line-height:1.5;background:#fff1d6;border:1px solid #e59a14;border-radius:8px;padding:10px;margin-top:8px">
+  <b>حجم التخزين:</b> <span id="bstorage">--</span> من 5 ميجابايت تقريبًا<br>
   <b>خطوات النقل بين الجوال واللابتوب:</b><br>
   1. على الجهاز الأول: اضغط "💾 CHD نسخة احتياطية" ← يُحمل ملف mixstone-backup-تاريخ.json<br>
   2. أرسل الملف للجهاز الثاني (واتساب، بريد، Bluetooth، إلخ)<br>
@@ -205,14 +207,15 @@ var BG="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEB
 var KEY="mixq_v2",REPS=["السيد وادي","مندوب 2","مندوب 3"],MGR="المدير",G=["C-15","C-20","C-25","C-30","C-35","C-40","C-45"];
 var TERMS=["الدفع مقدم ، بنك الرياض - SA7120000002394628539940 م/ مكس ستون للمقاولات العامة","الدفع مقدم ، بنك الراجحي - SA1080000296608018585870 شركة مصنع مكس ستون للمقاولات","يضاف 10 ريال عن كل متر مكعب في حال طلب بحص 3/8 (سكريد)","يضاف 10 ريال عن كل متر مكعب في حال طلب (سيكا)","يضاف 1000 ريال ايجار مضخة في حالة طلب العميل كمية اقل من 20 متر مكعب","يضاف 20 ريال عن كل متر مكعب في حال طلب (ثلج)","يتم الحجز قبل موعد الصب بمدة 48 ساعة أو بالتنسيق مع مسئول الحجز","تهيئة الموقع لوقوف المعدات مسئولية العميل بالكامل وكل ما يطرأ على الخرسانة من جراء ذلك","تتغير الأسعار بحسب تغير أسعار الأسمنت والمواد الخام وسوف يتم إشعاركم قبلها خطيا","الأسعار شاملة ضريبة القيمة المضافة - الرقم الضريبي للمؤسسة ((310862104200003))","في حالة قبول السعر يرجى تزويدنا بصورة من السجل التجاري والرقم الضريبي لديكم","تسرى هذه الأسعار لمدة أسبوع من تاريخه."].join("\n");
 var S=null,user=MGR,cur=null,editId=null,stf="",prevBase=0;
-function ld(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+function ld(){try{var raw=localStorage.getItem(KEY);if(!raw){S=null;return}var dec=LZString.decompressFromUTF16(raw);if(!dec){S=null;return}S=JSON.parse(dec)}catch(e){S=null}
  if(!S){var o=null;try{o=JSON.parse(localStorage.getItem("mixq_v1"))}catch(e){}
   if(o&&o.quotes){o.quotes.forEach(function(q){q.status=q.status||"مؤقت"});S=o}
   else S={quotes:[{id:"QT-2026-0001",rev:0,client:"هذال وتيد الدوسري",rep:REPS[0],site:"",date:"2026-10-07",status:"معتمد",opc:[195,205,215,225,235,245,255],src:[200,210,220,230,240,250,260],terms:TERMS}]}}}
 function seqInit(){S.seq=S.seq||{};S.reps=S.reps||REPS.slice();if(!S.fv2){S.font=3;S.tfont=3;S.fv2=1}S.signers=S.signers||[{n:"إدارة المبيعات",img:SIGN}];S.quotes.forEach(function(q){var m=q.id.match(/^(QT|PY)-(\d+)-(\d+)$/);if(m){var k=m[1]=="PY"?"PY"+m[2]:m[2],n=+m[3];S.seq[k]=Math.max(S.seq[k]||0,n)}})}
 var _toastT=null;
 function showToast(msg,type){var el=document.createElement("div");el.className="toast "+(type||"ok");el.textContent=msg;var box=document.getElementById("toast");box.appendChild(el);setTimeout(function(){el.classList.add("show")},20);if(_toastT)clearTimeout(_toastT);_toastT=setTimeout(function(){el.classList.remove("show");setTimeout(function(){el.remove()},300)},2500)}
-function sv(){try{localStorage.setItem(KEY,JSON.stringify(S));if(SYNC_ENABLED)syncPush();return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
+function getStorageSize(){try{var total=0;for(var k in localStorage){if(localStorage.hasOwnProperty(k))total+=(localStorage[k].length+k.length)*2}catch(e){}return total}
+function sv(){try{var json=JSON.stringify(S);var compressed=LZString.compressToUTF16(json);localStorage.setItem(KEY,compressed);if(SYNC_ENABLED)syncPush();var size=getStorageSize();var pct=Math.round(size/5242880*100);if(pct>80){showToast("تنبيه: التخزين المستخدم "+pct+"% — رجاءً صدّر نسخة احتياطية","warn")}return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
 
 var SYNC_URL="http://localhost:8081", SYNC_TOKEN=null, SYNC_USER=null, SYNC_ENABLED=false;
 function setSyncUrl(u){SYNC_URL=u.replace(/\/$/,"");}
@@ -339,7 +342,7 @@ function rmRep(i){var n=S.reps[i];S.reps.splice(i,1);if(sv()){showToast("تم ح
 async function backup(){var d=await getDl();
  var n=new Date().toISOString().slice(0,10);
  try{await d.save({filename:"mixstone-backup-"+n+".json",data:JSON.stringify(S)});S.lastBackup=n;if(sv()){showToast("تم تصدير نسخة احتياطية: "+n)}showBk()}catch(e){showToast("فشل تصدير النسخة الاحتياطية","err")}}
-function showBk(){document.getElementById("bkt").textContent=S.lastBackup?"آخر نسخة: "+fd(S.lastBackup):"لا توجد نسخة احتياطية بعد"}
+function showBk(){document.getElementById("bkt").textContent=S.lastBackup?"آخر نسخة: "+fd(S.lastBackup):"لا توجد نسخة احتياطية بعد";var sz=getStorageSize();var pct=Math.round(sz/5242880*100);var el=document.getElementById("bstorage");if(el)el.textContent=(sz/1024).toFixed(1)+" كيلو بايت ("+pct+"%)"}
 function restore(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.quotes)throw 0;var have={},add=0;S.quotes.forEach(function(q){have[q.id+"|"+q.rev]=1});
  o.quotes.forEach(function(q){if(!have[q.id+"|"+q.rev]){S.quotes.push(q);add++}});(o.reps||[]).forEach(function(x){if(S.reps.indexOf(x)<0)S.reps.push(x)});
  seqInit();Object.keys(o.seq||{}).forEach(function(y){S.seq[y]=Math.max(S.seq[y]||0,o.seq[y])});if(sv()){showToast("تم استرجاع "+add+" نسخة عرض من النسخة الاحتياطية")}fillReps();renderList();document.getElementById("bkt").textContent="تم استرجاع "+add+" نسخة عرض"}catch(e){showToast("الملف غير صالح","err")}};r.readAsText(f)}
