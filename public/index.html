@@ -145,7 +145,17 @@ th{background:#eaf0f8;color:#0c2a5c}
  <div class="card noprint"><b>🔤 خط الأوراق المطبوعة</b><p class="mut" style="margin:6px 0 10px">اختار الخط اللي يعجبك وهيتطبق على عروض الأسعار وطلبات السداد (الشاشة والطباعة والـ PDF). الخطوط بتظهر حسب المتوفر على جهازك.</p><div class="row"><select id="fsel" onchange="setFont(this.value)"></select></div>
 <div class="row" style="margin-top:10px"><span class="mut">خط الشروط وبيانات البنك وجملة الختام (أسفل العرض):</span><select id="tfsel" onchange="setTFont(this.value)"></select></div><div id="fsm" class="fsm">نموذج: عرض سعر رقم QT-2026-0001 — الإجمالي 16,400 ريال سعودي — C-25 / SRC</div></div>
  <div class="card noprint"><b>✍️ التواقيع المعتمدة</b><p class="mut" style="margin:6px 0 10px">ارفع توقيع كل شخص يعتمد العروض، وبعدين اختار التوقيع من داخل كل عرض أو طلب سداد. التوقيع بيظهر بس على العروض المعتمدة.</p><div id="sgl"></div><div class="row" style="margin-top:10px"><input id="sgnm" placeholder="اسم الموقّع ومسماه (مثال: السيد وادي - مدير المبيعات)" style="flex:1"><input type="file" id="sgf" accept="image/*" onchange="sgPick(this.files[0])"><button class="p" onclick="addSigner()">+ إضافة التوقيع</button></div><div id="sgerr" class="mut" style="margin-top:6px"></div></div>
-<div class="card noprint"><b>💾 النسخ الاحتياطي</b><p class="mut" style="margin:6px 0 10px">البيانات محفوظة على هذا المتصفح. خد نسخة احتياطية آخر كل يوم، وارجعها من هنا لو انتقلت لجهاز آخر.</p><div class="row"><span id="bk"><button onclick="backup()">💾 نسخة احتياطية</button> <button onclick="document.getElementById('rf').click()">📂 استرجاع</button><input type="file" id="rf" accept=".json,application/json" class="hide" onchange="restore(this.files[0]);this.value=''"> <span id="bkt" class="mut"></span></span></div></div>
+<div class="card noprint"><b>💾 النسخ الاحتياطي ونقل البيانات بين الأجهزة</b>
+ <p class="mut" style="margin:6px 0 10px">البيانات محفوظة على هذا المتصفح فقط. لنقل بياناتك لجهاز آخر (جوال أو لابتوب): CHD نسخة احتياطية من هنا، وأرسل الملف للجهاز الثاني، واسترجعه هناك.</p>
+ <div class="row" style="margin-bottom:8px"><span id="bk"><button class="p" onclick="backup()">💾 CHD نسخة احتياطية (JSON)</button> <button onclick="document.getElementById('rf').click()">📂 استرجاع من ملف</button><input type="file" id="rf" accept=".json,application/json" class="hide" onchange="restore(this.files[0]);this.value=''"> <span id="bkt" class="mut"></span></span></div>
+ <div class="hint" style="font-size:13px;line-height:1.5;background:#fff1d6;border:1px solid #e59a14;border-radius:8px;padding:10px;margin-top:8px">
+  <b>خطوات النقل بين الجوال واللابتوب:</b><br>
+  1. على الجهاز الأول: اضغط "💾 CHD نسخة احتياطية" ← يُحمل ملف mixstone-backup-تاريخ.json<br>
+  2. أرسل الملف للجهاز الثاني (واتساب، بريد، Bluetooth، إلخ)<br>
+  3. على الجهاز الثاني: افتح الموقع ← اضغط "📂 استرجاع من ملف" ← اختر الملف<br>
+  4. ستظهر كل عروضك وطلباتك وتوقيعاتك ومناديبك على الجهاز الثاني فوراً
+ </div>
+</div>
 </div>
 <div id="v-ed" class="hide">
  <div class="card"><h3 id="edt" style="margin-top:0"></h3>
