@@ -217,8 +217,8 @@ function showToast(msg,type){var el=document.createElement("div");el.className="
 function getStorageSize(){try{var total=0;for(var k in localStorage){if(localStorage.hasOwnProperty(k))total+=(localStorage[k].length+k.length)*2}catch(e){}return total}
 function sv(){try{var json=JSON.stringify(S);var compressed=LZString.compressToUTF16(json);localStorage.setItem(KEY,compressed);if(SYNC_ENABLED)syncPush();var size=getStorageSize();var pct=Math.round(size/5242880*100);if(pct>80){showToast("تنبيه: التخزين المستخدم "+pct+"% — رجاءً صدّر نسخة احتياطية","warn")}return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
 
-var SYNC_URL="http://localhost:8081", SYNC_TOKEN=null, SYNC_USER=null, SYNC_ENABLED=false;
-function setSyncUrl(u){SYNC_URL=u.replace(/\/$/,"");}
+var SYNC_URL=localStorage.getItem("sync_url")||"http://localhost:8081", SYNC_TOKEN=null, SYNC_USER=null, SYNC_ENABLED=false;
+function setSyncUrl(u){SYNC_URL=u.replace(/\/$/,"");localStorage.setItem("sync_url",SYNC_URL);}
 async function syncPush(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SYNC_TOKEN},body:JSON.stringify({key:"mixq_v2",value:S})});return r.ok}catch(e){return false}}
 async function syncPull(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{headers:{"Authorization":"Bearer "+SYNC_TOKEN}});if(!r.ok)return false;var j=await r.json();var remote=j.data&&j.data["mixq_v2"];if(remote){S=remote;localStorage.setItem(KEY,JSON.stringify(S));return true}}catch(e){}return false}
 async function syncNow(){if(!SYNC_ENABLED){showToast("المزامنة متوقفة — سجل دخول أولاً");return}var pushed=await syncPush(),pulled=await syncPull();if(pulled){showToast("تم مزامنة بياناتك من السحابة");renderList();renderDash();}showToast(pushed?"تم رفع بياناتك للسحابة":"فشل رفع البيانات",pushed?"ok":"err")}
