@@ -3,7 +3,25 @@ name: mix-stone-quotations
 services:
   web:
     image: mix-stone-quotations:latest
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8080:80"
     restart: unless-stopped
+    depends_on:
+      - sync-server
+
+  sync-server:
+    image: mix-stone-sync-server:latest
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    volumes:
+      - sync-data:/app/data
+
+volumes:
+  sync-data:

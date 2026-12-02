@@ -107,11 +107,21 @@ th{background:#eaf0f8;color:#0c2a5c}
 </head>
 <body>
 <div id="toast"></div>
+<div id="auth" style="position:fixed;inset:0;background:#fff;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:12px;text-align:center;display:none">
+ <div style="font-size:24px;font-weight:800;color:#0c2a5c;margin-bottom:8px">تسجيل الدخول — مكس ستون</div>
+ <div style="display:flex;flex-direction:column;gap:10px;max-width:340px;width:100%">
+  <input id="au" placeholder="اسم المستخدم" style="padding:10px;border:1px solid #dde3ea;border-radius:8px">
+  <input id="ap" type="password" placeholder="كلمة المرور" style="padding:10px;border:1px solid #dde3ea;border-radius:8px">
+  <button id="abtn" class="p" style="padding:10px">تسجيل الدخول</button>
+  <button id="areg" style="padding:10px;background:#fff;border:1px solid #dde3ea;color:#1f8fc9">إنشاء حساب جديد</button>
+ </div>
+ <div id="amsg" style="color:#c0392b;font-size:13px;display:none"></div>
+</div>
 <div class="app">
 <aside class="side noprint"><div class="brand"><i></i><small>نظام إدارة المبيعات</small></div>
 <nav><a id="nv-dash" class="nv act" onclick="nav('dash')">📊 لوحة التحكم</a><a id="nv-sup" class="nv" onclick="nav('sup')">📦 عروض الأسعار</a><a id="nv-pay" class="nv" onclick="nav('pay')">💳 طلبات السداد</a><a id="nv-set" class="nv" onclick="nav('set')">⚙️ الإعدادات والمناديب</a></nav>
 <div class="usr"><label>المستخدم الحالي</label><select id="user" onchange="setUser(this.value)"></select></div></aside>
-<section class="cont"><header class="top noprint"><h2 id="ttl">لوحة التحكم</h2><span class="mut" id="dtn"></span></header>
+<section class="cont"><header class="top noprint"><h2 id="ttl">لوحة التحكم</h2><span class="mut" id="dtn"></span><div id="syncUI" style="display:flex;gap:8px;align-items:center"><button id="syncBtn" onclick="syncNow()" style="padding:6px 10px;font-size:12px;background:#1f8fc9;color:#fff;border:none;border-radius:6px">☁️ مزامنة</button><button id="userBtn" onclick="SYNC_ENABLED?doLogout():openAuth()" style="padding:6px 10px;font-size:12px;background:#2b2a33;color:#fff;border:none;border-radius:6px">دخول</button></div></header>
 <main>
 <div id="v-list">
  <div class="stats"><div class="stat"><b id="n0">0</b><span>إجمالي العروض</span></div><div class="stat ok"><b id="n1">0</b><span>معتمد ويعمل به</span></div><div class="stat tm"><b id="n2">0</b><span>مؤقت</span></div></div>
@@ -192,7 +202,18 @@ function ld(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 function seqInit(){S.seq=S.seq||{};S.reps=S.reps||REPS.slice();if(!S.fv2){S.font=3;S.tfont=3;S.fv2=1}S.signers=S.signers||[{n:"إدارة المبيعات",img:SIGN}];S.quotes.forEach(function(q){var m=q.id.match(/^(QT|PY)-(\d+)-(\d+)$/);if(m){var k=m[1]=="PY"?"PY"+m[2]:m[2],n=+m[3];S.seq[k]=Math.max(S.seq[k]||0,n)}})}
 var _toastT=null;
 function showToast(msg,type){var el=document.createElement("div");el.className="toast "+(type||"ok");el.textContent=msg;var box=document.getElementById("toast");box.appendChild(el);setTimeout(function(){el.classList.add("show")},20);if(_toastT)clearTimeout(_toastT);_toastT=setTimeout(function(){el.classList.remove("show");setTimeout(function(){el.remove()},300)},2500)}
-function sv(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(S));if(SYNC_ENABLED)syncPush();return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
+
+var SYNC_URL="http://localhost:8081", SYNC_TOKEN=null, SYNC_USER=null, SYNC_ENABLED=false;
+function setSyncUrl(u){SYNC_URL=u.replace(/\/$/,"");}
+async function syncPush(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SYNC_TOKEN},body:JSON.stringify({key:"mixq_v2",value:S})});return r.ok}catch(e){return false}}
+async function syncPull(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{headers:{"Authorization":"Bearer "+SYNC_TOKEN}});if(!r.ok)return false;var j=await r.json();var remote=j.data&&j.data["mixq_v2"];if(remote){S=remote;localStorage.setItem(KEY,JSON.stringify(S));return true}}catch(e){}return false}
+async function syncNow(){if(!SYNC_ENABLED){showToast("المزامنة متوقفة — سجل دخول أولاً");return}var pushed=await syncPush(),pulled=await syncPull();if(pulled){showToast("تم مزامنة بياناتك من السحابة");renderList();renderDash();}showToast(pushed?"تم رفع بياناتك للسحابة":"فشل رفع البيانات",pushed?"ok":"err")}
+function openAuth(){document.getElementById("auth").style.display="flex";document.getElementById("au").value="";document.getElementById("ap").value="";document.getElementById("amsg").style.display="none"}
+function closeAuth(){document.getElementById("auth").style.display="none"}
+async function doLogin(){var u=document.getElementById("au").value.trim(),p=document.getElementById("ap").value;if(!u||!p){document.getElementById("amsg").textContent="أدخل اسم المستخدم وكلمة المرور";document.getElementById("amsg").style.display="block";return}document.getElementById("abtn").disabled=true;document.getElementById("abtn").textContent="جاري...";try{var r=await fetch(SYNC_URL+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})});if(!r.ok){var j=await r.json();document.getElementById("amsg").textContent=j.error||"فشل تسجيل الدخول";document.getElementById("amsg").style.display="block";document.getElementById("abtn").disabled=false;document.getElementById("abtn").textContent="تسجيل الدخول";return}var d=await r.json();SYNC_TOKEN=d.token;SYNC_USER=d.user;SYNC_ENABLED=true;localStorage.setItem("sync_token",SYNC_TOKEN);localStorage.setItem("sync_user",JSON.stringify(SYNC_USER));await syncPull();closeAuth();showToast("مرحباً "+SYNC_USER.username+" — بياناتك مزامنة");nav("dash");renderList();renderDash();renderSigners();fillReps();}catch(e){document.getElementById("amsg").textContent="لا يمكن الاتصال بالخادم";document.getElementById("amsg").style.display="block";document.getElementById("abtn").disabled=false;document.getElementById("abtn").textContent="تسجيل الدخول"}}
+async function doRegister(){var u=document.getElementById("au").value.trim(),p=document.getElementById("ap").value;if(!u||!p){document.getElementById("amsg").textContent="أدخل اسم المستخدم وكلمة المرور";document.getElementById("amsg").style.display="block";return}document.getElementById("abtn").disabled=true;document.getElementById("abtn").textContent="جاري...";try{var r=await fetch(SYNC_URL+"/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})});if(!r.ok){var j=await r.json();document.getElementById("amsg").textContent=j.error||"فشل إنشاء الحساب";document.getElementById("amsg").style.display="block";document.getElementById("abtn").disabled=false;document.getElementById("abtn").textContent="تسجيل الدخول";return}var d=await r.json();SYNC_TOKEN=d.token;SYNC_USER=d.user;SYNC_ENABLED=true;localStorage.setItem("sync_token",SYNC_TOKEN);localStorage.setItem("sync_user",JSON.stringify(SYNC_USER));closeAuth();showToast("تم إنشاء حسابك — بياناتك مزامنة");nav("dash");renderList();renderDash();renderSigners();fillReps();}catch(e){document.getElementById("amsg").textContent="لا يمكن الاتصال بالخادم";document.getElementById("amsg").style.display="block";document.getElementById("abtn").disabled=false;document.getElementById("abtn").textContent="تسجيل الدخول"}}
+function doLogout(){SYNC_TOKEN=null;SYNC_USER=null;SYNC_ENABLED=false;localStorage.removeItem("sync_token");localStorage.removeItem("sync_user");closeAuth();showToast("تم تسجيل الخروج");nav("dash");renderList();renderDash()}
 function E(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function latest(){var m={};S.quotes.forEach(function(q){if(!m[q.id]||q.rev>m[q.id].rev)m[q.id]=q});return Object.keys(m).sort().reverse().map(function(k){return m[k]})}
 function hist(id){return S.quotes.filter(function(q){return q.id==id}).sort(function(a,b){return a.rev-b.rev})}
@@ -387,7 +408,7 @@ function applyFont(){var i=S.font||0,j=S.tfont||0;document.documentElement.style
 function setFont(i){S.font=+i;if(sv()){showToast("تم تغيير خط العرض")}applyFont()}
 function setTFont(i){S.tfont=+i;if(sv()){showToast("تم تغيير خط الشروط")}applyFont()}
 function dfontCss(){return":root{--dfont:"+document.documentElement.style.getPropertyValue("--dfont")+";--tfont:"+document.documentElement.style.getPropertyValue("--tfont")+"}"}
-function init(){ld();seqInit();document.getElementById("fsel").innerHTML=FONTS.map(function(f,i){return"<option value=\""+i+"\">"+f[0]+"</option>"}).join("");applyFont();fillReps();fillSigners();renderSigners();document.getElementById("dtn").textContent=new Date().toLocaleDateString("ar-u-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});setUser(MGR);showBk();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+function init(){ld();seqInit();var tok=localStorage.getItem("sync_token");var usr=localStorage.getItem("sync_user");if(tok&&usr){try{SYNC_TOKEN=tok;SYNC_USER=JSON.parse(usr);SYNC_ENABLED=true;syncPull()}catch{e}}document.getElementById("fsel").innerHTML=FONTS.map(function(f,i){return"<option value=\""+i+"\">"+f[0]+"</option>"}).join("");applyFont();fillReps();fillSigners();renderSigners();document.getElementById("dtn").textContent=new Date().toLocaleDateString("ar-u-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});setUser(MGR);showBk();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 init();
 </script>
 </body>

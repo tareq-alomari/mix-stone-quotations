@@ -15,3 +15,6 @@ _site/
 .env
 .env.*
 !.env.example
+
+# Server sync data (SQLite database - created at runtime)
+server/data/
