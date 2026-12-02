@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.0] - 2026-12-02
+
+### Changed
+
+- Restored the production letterhead, logo, stamp, signature, and default business data (customer, bank accounts, tax number, sales rep) on the live site, per owner request.
+- Updated the README to state that the public repository and site now contain production assets.
+
+### Security
+
+- The public deployment now exposes real business assets. Move to authenticated private hosting if this is not intended.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
