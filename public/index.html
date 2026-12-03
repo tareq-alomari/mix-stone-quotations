@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a2250">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://*.supabasefunctions.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://*.supabasefunctions.co https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>نظام عروض الأسعار - مكس ستون</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
@@ -167,6 +167,21 @@ th{background:#eaf0f8;color:#0c2a5c}
  <div class="row" style="margin-bottom:8px"><input id="sburl" placeholder="رابط مشروع Supabase (https://....supabase.co)" style="flex:2"><input id="sbkey" placeholder="مفتاح anan/public (eyJ...)" style="flex:3"><button class="p" onclick="setSupabaseConfig()">تفعيل Supabase</button></div>
  <div id="sbstatus" class="mut" style="margin-top:6px"></div>
 </div>
+<div class="card noprint"><b>📁 المزامنة مع Google Drive (الأفضل والأبسط)</b>
+ <p class="mut" style="margin:6px 0 10px">بدل أي خادم خارجي، بياناتك تُحفظ في ملف <b>mixstone-backup.json</b> داخل Google Drive الخاص بك. كل الأجهزة التي تسجّل بنفس حساب Google ترى نفس البيانات تلقائياً. تحضير لمرة واحدة فقط.</p>
+ <div class="row" style="margin-bottom:8px"><input id="gdcid" placeholder="Google OAuth Client ID (....apps.googleusercontent.com)" style="flex:3"><button class="p" onclick="gdSetClientId(document.getElementById('gdcid').value)">حفظ</button><button onclick="gdConnect()">🔗 ربط الحساب</button><button onclick="gdSync()">🔄 مزامنة الآن</button></div>
+ <div id="gdstatus" class="mut" style="margin-top:6px"></div>
+ <div class="hint" style="font-size:12.5px;line-height:1.7;margin-top:10px">
+  <b>خطوات التحضير (5 دقائق، مرة واحدة):</b><br>
+  1. افتح <b>console.cloud.google.com</b> ← أنشئ مشروعاً جديداً<br>
+  2. من <b>APIs &amp; Services ← Library</b> فعّل <b>Google Drive API</b><br>
+  3. من <b>OAuth consent screen</b> اختر <b>External</b> وأضف بريدك كـ Test user<br>
+  4. من <b>Credentials ← Create Credentials ← OAuth client ID</b> اختر <b>Web application</b><br>
+  5. في <b>Authorized JavaScript origins</b> ضع رابط موقعك بالضبط:<br>
+  <code>https://tareq-alomari.github.io</code><br>
+  6. انسخ الـ <b>Client ID</b> والصقه في الحقل أعلاه ← اضغط حفظ ← ثم ربط الحساب
+ </div>
+</div>
 <div id="v-ed" class="hide">
  <div class="card"><h3 id="edt" style="margin-top:0"></h3>
   <div class="g">
@@ -223,6 +238,38 @@ function getStorageSize(){try{var total=0;for(var k in localStorage){if(localSto
 function sv(){try{var json=JSON.stringify(S);var compressed=LZString.compressToUTF16(json);localStorage.setItem(KEY,compressed);if(SYNC_ENABLED)syncPush();var size=getStorageSize();var pct=Math.round(size/5242880*100);if(pct>80){showToast("تنبيه: التخزين المستخدم "+pct+"% — رجاءً صدّر نسخة احتياطية","warn")}return true}catch(e){showToast("فشل الحفظ: التخزين ممتلئ أو غير متاح — رجاءً صدّر نسخة احتياطية","err");return false}}
 
 var SYNC_URL=localStorage.getItem("sync_url")||"http://localhost:8081", SYNC_TOKEN=null, SYNC_USER=null, SYNC_ENABLED=false;
+/* ===== Google Drive Sync ===== */
+var GD_CLIENT_ID=localStorage.getItem("gd_client_id")||"", GD_ACCESS_TOKEN=null, GD_FILE_ID=localStorage.getItem("gd_file_id")||null, GD_ENABLED=false, GD_TOKEN_EXP=0;
+function gdConfigured(){return !!GD_CLIENT_ID;}
+function gdSaveCfg(){localStorage.setItem("gd_client_id",GD_CLIENT_ID);if(GD_FILE_ID)localStorage.setItem("gd_file_id",GD_FILE_ID);else localStorage.removeItem("gd_file_id");}
+function gdTokenValid(){return GD_ACCESS_TOKEN&&Date.now()<GD_TOKEN_EXP-60000;}
+async function gdConnect(){if(!GD_CLIENT_ID){showToast("أدخل Client ID أولاً من إعدادات Google Drive","err");return;}
+ try{await gdEnsureAuth();GD_ENABLED=true;showToast("✅ تم ربط Google Drive — المزامنة تعمل الآن","ok");await gdSync();renderGd()}catch(e){showToast("فشل الاتصال بـ Google: "+(e.message||e),"err")}}
+async function gdPopup(){return new Promise(function(res,rej){var w=400,h=600,l=screenX+(screen.width-w)/2,t=screenY+(screen.height-h)/2;
+ var url="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(GD_CLIENT_ID)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent("https://www.googleapis.com/auth/drive.file")+"&include_granted_scopes=true&prompt=consent";
+ var p=window.open(url,"gdauth","width="+w+",height="+h+",left="+l+",top="+t);
+ var iv=setInterval(function(){if(p.closed){clearInterval(iv);rej(new Error("أُلغيت العملية"));return;}try{var u=p.location.href;if(u.indexOf("#access_token=")>-1){var tok=u.split("#access_token=")[1].split("&")[0];var exp=parseInt((u.split("expires_in=")[1]||"3600").split("&")[0])*1000+Date.now();clearInterval(iv);p.close();res({token:tok,exp:exp});}}catch(e){}},400);});}
+async function gdEnsureAuth(){if(gdTokenValid())return true;var r=await gdPopup();GD_ACCESS_TOKEN=r.token;GD_TOKEN_EXP=r.exp;return true;}
+async function gdFindFile(){if(GD_FILE_ID)return GD_FILE_ID;
+ var q=encodeURIComponent("name='mixstone-backup.json' and trashed=false");
+ var r=await fetch("https://www.googleapis.com/drive/v3/files?q="+q+"&fields=files(id,name)&spaces=drive",{headers:{Authorization:"Bearer "+GD_ACCESS_TOKEN}});
+ var j=await r.json();if(j.files&&j.files.length){GD_FILE_ID=j.files[0].id;gdSaveCfg();return GD_FILE_ID;}return null;}
+async function gdCreateFile(){var r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{Authorization:"Bearer "+GD_ACCESS_TOKEN},body:(function(){var b="----gd"+Date.now();var body="--"+b+"\r\nContent-Disposition: form-data; name=\"metadata\"; filename=\"meta.json\"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify({name:"mixstone-backup.json",mimeType:"application/json"})+"\r\n--"+b+"\r\nContent-Disposition: form-data; name=\"file\"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(S)+"\r\n--"+b+"--\r\n";return body;})()});
+ var j=await r.json();if(j.id){GD_FILE_ID=j.id;gdSaveCfg();return GD_FILE_ID;}throw new Error(j.error&&j.error.message||"فشل إنشاء الملف");}
+async function gdUpload(){if(!GD_ENABLED||!gdTokenValid()){if(!GD_ENABLED)return false;}
+ try{var fid=await gdFindFile()||await gdCreateFile();
+ var r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+fid+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+GD_ACCESS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(S)});
+ return r.ok;}catch(e){return false;}}
+async function gdDownload(){try{var fid=await gdFindFile();if(!fid)return null;
+ var r=await fetch("https://www.googleapis.com/drive/v3/files/"+fid+"?alt=media",{headers:{Authorization:"Bearer "+GD_ACCESS_TOKEN}});
+ if(!r.ok)return null;return await r.json();}catch(e){return null;}}
+async function gdSync(){if(!GD_ENABLED){showToast("Google Drive غير مفعّل","err");return;}
+ try{await gdEnsureAuth();var remote=await gdDownload();
+ if(remote&&remote.quotes){var have={},add=0;S.quotes.forEach(function(q){have[q.id+"|"+q.rev]=1});remote.quotes.forEach(function(q){if(!have[q.id+"|"+q.rev]){S.quotes.push(q);add++}});(remote.reps||[]).forEach(function(x){if(S.reps.indexOf(x)<0)S.reps.push(x)});seqInit();Object.keys(remote.seq||{}).forEach(function(y){S.seq[y]=Math.max(S.seq[y]||0,remote.seq[y])});if(sv()){showToast("تم مزامنة "+add+" عرض من Google Drive","ok")}}
+ var up=await gdUpload();showToast(up?"✅ تم رفع بياناتك إلى Google Drive":"فشل الرفع",up?"ok":"err");renderList();renderDash();
+ }catch(e){showToast("خطأ المزامنة: "+(e.message||e),"err")}}
+function gdSetClientId(v){GD_CLIENT_ID=v.trim();localStorage.setItem("gd_client_id",GD_CLIENT_ID);renderGd();}
+function renderGd(){var el=document.getElementById("gdstatus");if(!el)return;var st=gdTokenValid()?"🟢 متصل":GD_ENABLED?"🟡 جلسة منتهية — اضغط مزامنة":"⚪ غير متصل";el.innerHTML="<b>الحالة:</b> "+st+"<br><b>Client ID:</b> "+(GD_CLIENT_ID?"✅ محفوظ":"❌ غير مهيأ")+"<br><b>الملف:</b> "+(GD_FILE_ID?"✅ "+GD_FILE_ID:"سيُنشأ عند أول مزامنة");}
 function setSyncUrl(u){SYNC_URL=u.replace(/\/$/,"");localStorage.setItem("sync_url",SYNC_URL);}
 async function syncPush(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SYNC_TOKEN},body:JSON.stringify({key:"mixq_v2",value:S})});return r.ok}catch(e){return false}}
 async function syncPull(){if(!SYNC_ENABLED||!SYNC_TOKEN)return false;try{var r=await fetch(SYNC_URL+"/api/data",{headers:{"Authorization":"Bearer "+SYNC_TOKEN}});if(!r.ok)return false;var j=await r.json();var remote=j.data&&j.data["mixq_v2"];if(remote){S=remote;localStorage.setItem(KEY,JSON.stringify(S));return true}}catch(e){}return false}
@@ -426,7 +473,7 @@ function setFont(i){S.font=+i;if(sv()){showToast("تم تغيير خط العر�
 function setTFont(i){S.tfont=+i;if(sv()){showToast("تم تغيير خط الشروط")}applyFont()}
 function dfontCss(){return":root{--dfont:"+document.documentElement.style.getPropertyValue("--dfont")+";--tfont:"+document.documentElement.style.getPropertyValue("--tfont")+"}"}
 function setSupabaseConfig(){var u=document.getElementById("sburl").value.trim(),k=document.getElementById("sbkey").value.trim();if(!u||!k){document.getElementById("sbstatus").textContent="أدخل الرابط والمفتاح أولاً";document.getElementById("sbstatus").style.color="#c0392b";return}var el=document.getElementById("supabase-config");el.setAttribute("data-supabase-url",u);el.setAttribute("data-supabase-key",k);window.SB.init();document.getElementById("sbstatus").textContent="✅ تم تفعيل إعدادات Supabase — سيعمل عند إعادة تحميل الصفحة";document.getElementById("sbstatus").style.color="#117a4d"}
-function init(){ld();seqInit();var tok=localStorage.getItem("sync_token");var usr=localStorage.getItem("sync_user");if(tok&&usr){try{SYNC_TOKEN=tok;SYNC_USER=JSON.parse(usr);SYNC_ENABLED=true;syncPull()}catch(e){}}document.getElementById("fsel").innerHTML=FONTS.map(function(f,i){return"<option value=\""+i+"\">"+f[0]+"</option>"}).join("");applyFont();fillReps();fillSigners();renderSigners();document.getElementById("dtn").textContent=new Date().toLocaleDateString("ar-u-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});setUser(MGR);showBk();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+function init(){ld();seqInit();var tok=localStorage.getItem("sync_token");var usr=localStorage.getItem("sync_user");if(tok&&usr){try{SYNC_TOKEN=tok;SYNC_USER=JSON.parse(usr);SYNC_ENABLED=true;syncPull()}catch(e){}}document.getElementById("fsel").innerHTML=FONTS.map(function(f,i){return"<option value=\""+i+"\">"+f[0]+"</option>"}).join("");applyFont();fillReps();fillSigners();renderSigners();document.getElementById("dtn").textContent=new Date().toLocaleDateString("ar-u-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});setUser(MGR);showBk();renderGd();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 init();
 </script>
 </body>
