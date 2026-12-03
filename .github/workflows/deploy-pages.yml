@@ -38,8 +38,8 @@ jobs:
           key = os.environ.get('SUPABASE_ANON_KEY', '')
           p = 'public/index.html'
           s = open(p, encoding='utf-8').read()
-          s = s.replace('${{ SUPABASE_URL }}', url)
-          s = s.replace('${{ SUPABASE_ANON_KEY }}', key)
+          s = s.replace('__SUPABASE_URL__', url)
+          s = s.replace('__SUPABASE_ANON_KEY__', key)
           open(p, 'w', encoding='utf-8').write(s)
           print('Supabase config injected (url_set=%s, key_set=%s)' % (bool(url), bool(key)))
           PY
