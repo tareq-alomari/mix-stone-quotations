@@ -220,7 +220,7 @@ var S=null,user=MGR,cur=null,editId=null,stf="",prevBase=0;
 function ld(){try{var raw=localStorage.getItem(KEY);if(!raw){S=null;return}var dec=LZString.decompressFromUTF16(raw);if(!dec){S=null;return}S=JSON.parse(dec)}catch(e){S=null}
  if(!S){var o=null;try{o=JSON.parse(localStorage.getItem("mixq_v1"))}catch(e){}
   if(o&&o.quotes){o.quotes.forEach(function(q){q.status=q.status||"مؤقت"});S=o}
-  else S={quotes:[{id:"QT-2026-0001",rev:0,client:"هذال وتيد الدوسري",rep:REPS[0],site:"",date:"2026-10-07",status:"معتمد",opc:[195,205,215,225,235,245,255],src:[200,210,220,230,240,250,260],terms:TERMS}]}}}
+  else S={quotes:[{id:"QT-2026-0001",rev:0,client:"هذال وتيد الدوسري",rep:REPS[0],site:"",date:"2026-10-07",status:"معتمد",opc:[195,205,215,225,235,245,255],src:[200,210,220,230,240,250,260],terms:TERMS}]}}
 function seqInit(){S.seq=S.seq||{};S.reps=S.reps||REPS.slice();if(!S.fv2){S.font=3;S.tfont=3;S.fv2=1}S.signers=S.signers||[{n:"إدارة المبيعات",img:SIGN}];S.quotes.forEach(function(q){var m=q.id.match(/^(QT|PY)-(\d+)-(\d+)$/);if(m){var k=m[1]=="PY"?"PY"+m[2]:m[2],n=+m[3];S.seq[k]=Math.max(S.seq[k]||0,n)}})}
 var _toastT=null;
 function showToast(msg,type){var el=document.createElement("div");el.className="toast "+(type||"ok");el.textContent=msg;var box=document.getElementById("toast");box.appendChild(el);setTimeout(function(){el.classList.add("show")},20);if(_toastT)clearTimeout(_toastT);_toastT=setTimeout(function(){el.classList.remove("show");setTimeout(function(){el.remove()},300)},2500)}
