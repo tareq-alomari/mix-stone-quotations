@@ -4,15 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      SUPABASE_URL:
-        description: 'Supabase project URL (optional, overrides secret)'
-        required: false
-        type: string
-      SUPABASE_ANON_KEY:
-        description: 'Supabase anon/public key (optional, overrides secret)'
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -38,8 +29,8 @@ jobs:
 
       - name: Inject Supabase config into index.html
         env:
-          SUPABASE_URL: ${{ github.event.inputs.SUPABASE_URL || secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ github.event.inputs.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           python3 - <<'PY'
           import os
