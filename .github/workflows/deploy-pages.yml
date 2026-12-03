@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      SUPABASE_URL:
+        description: 'Supabase project URL (optional, overrides secret)'
+        required: false
+        type: string
+      SUPABASE_ANON_KEY:
+        description: 'Supabase anon/public key (optional, overrides secret)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -26,6 +35,23 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
+
+      - name: Inject Supabase config into index.html
+        env:
+          SUPABASE_URL: ${{ github.event.inputs.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ github.event.inputs.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          url = os.environ.get('SUPABASE_URL', '')
+          key = os.environ.get('SUPABASE_ANON_KEY', '')
+          p = 'public/index.html'
+          s = open(p, encoding='utf-8').read()
+          s = s.replace('${{ SUPABASE_URL }}', url)
+          s = s.replace('${{ SUPABASE_ANON_KEY }}', key)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('Supabase config injected (url_set=%s, key_set=%s)' % (bool(url), bool(key)))
+          PY
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
